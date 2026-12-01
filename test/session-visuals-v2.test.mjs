@@ -396,8 +396,7 @@ test('stage changes ONLY by Next when visuals are ON; agent stage-opening senten
   assert.match(src, /if \(!STAGE_CHANGE_NEXT_ONLY && STAGE_ORDER\.indexOf\(convoState\.current_stage\)/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualSync\(\); \/\/ session-visuals-v2\n\}/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualOnAgentLine\(lower\);/);
-  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(\);/g) || []).length, 1);
-  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(true\);/g) || []).length, 1); // session-fixes-v1: tool path replays her line
+  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(\);/g) || []).length, 2);
 });
 
 test('words panel always starts hidden; nothing remembered', () => {
