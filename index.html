@@ -191,6 +191,19 @@ button{ font-family:inherit; }
   #end-btn.summary-ready{ height:56px; }
 }
 
+/* ── session-fixes-v1: End confirm + more room between Next and End ── */
+#app:has(#roadmap:not(:empty)) #action-bar{ margin-top:14px; }
+#end-confirm{ position:fixed; inset:0; z-index:90; display:flex; align-items:flex-end; justify-content:center; padding:16px; background:rgba(20,32,25,.42); }
+#end-confirm[hidden]{ display:none; }
+#end-confirm .ec-card{ width:100%; max-width:420px; background:#fff; border-radius:22px; padding:22px 20px 18px; box-shadow:0 18px 50px rgba(31,61,44,.25); text-align:center; }
+#end-confirm h2{ margin:0 0 6px; font-family:var(--serif); font-size:24px; font-weight:600; color:var(--ink); }
+#end-confirm p{ margin:0 0 18px; font-size:16px; line-height:1.45; color:var(--ink-2); }
+#end-confirm .ec-actions{ display:flex; flex-direction:column; gap:12px; }
+#end-confirm button{ min-height:52px; border:0; border-radius:999px; font-size:17px; font-weight:600; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#end-confirm-keep{ background:var(--forest); color:#fff; box-shadow:0 10px 26px rgba(31,61,44,.22); }
+#end-confirm-yes{ background:transparent; color:var(--terra); box-shadow:inset 0 0 0 1.5px rgba(176,84,60,.45); }
+@media (min-width:760px){ #end-confirm{ align-items:center; } }
+
 /* ── Stay-on-page banner ── */
 #stay-on-page-banner{ display:none; position:absolute; left:50%; transform:translateX(-50%); top:calc(var(--hdr) + 8px); width:min(560px,calc(100% - 24px)); z-index:40; background:#fff; color:var(--ink-2); border-radius:16px; padding:12px 16px; font-size:15px; line-height:1.45; box-shadow:0 10px 30px rgba(31,61,44,.16); }
 #stay-on-page-banner.show{ display:block; }
@@ -1059,6 +1072,18 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
     <button id="speaker-btn">Speaker</button>
     <button id="mic-btn">Mic</button>
     <button id="end-btn">End conversation</button>
+  </div>
+
+  <!-- session-fixes-v1: an accidental tap on End no longer ends the session -->
+  <div id="end-confirm" role="dialog" aria-modal="true" aria-labelledby="end-confirm-title" aria-describedby="end-confirm-note" hidden>
+    <div class="ec-card">
+      <h2 id="end-confirm-title">End session?</h2>
+      <p id="end-confirm-note">Your conversation will stop here.</p>
+      <div class="ec-actions">
+        <button id="end-confirm-keep" type="button">Keep going</button>
+        <button id="end-confirm-yes" type="button">Yes, end</button>
+      </div>
+    </div>
   </div>
 
   <!-- Summary screen -->
@@ -2058,6 +2083,11 @@ const VISUAL_CHARS_PER_SEC = 15;        // speech pace used to time cues inside 
 const VISUAL_MAX_CUE_DELAY_MS = 25000;
 const VISUAL_TOOL_PRIORITY_MS = 45 * 1000;
 const LENS_CATEGORIES = ['monofocal', 'edof', 'multifocal'];
+// session-fixes-v1 (Martin, Nov 30): highlights fire only when she names ONE category.
+// A line that names two or more (the overview, a comparison) keeps all three cards
+// equal instead of bouncing; a highlight is held at least this long before the next one.
+const VISUAL_MIN_HOLD_MS = 2500;
+const VISUAL_MAX_SPOKEN_MS = 30000;   // never trust a speaking clock older than this
 
 // Modular manifest (JSON-safe): every stage image, secondary slide, lens
 // category and dynamic range rule with an `enabled` flag.
@@ -2226,6 +2256,13 @@ function visualCueEntriesForStage(stage, manifest = VISUALS_MANIFEST) {
 
 let visualState = { stage: null, slide: null, category: null, toolAt: 0 };
 let visualCueTimers = [];
+let ciqAgentSpeakingSince = 0;   // session-fixes-v1: when her current audio started
+let ciqVisualLastChangeAt = 0;   // session-fixes-v1: when the picture last changed
+let ciqVisualLastLine = null;    // session-fixes-v1: { lower, at, spokenAt } of her latest line
+function ciqVisualOnMode(mode) {
+  if (mode === 'speaking') { if (!ciqAgentSpeakingSince) ciqAgentSpeakingSince = Date.now(); }
+  else ciqAgentSpeakingSince = 0;
+}
 
 // Fold typographic apostrophes and case so cue patterns can stay ASCII.
 function visualNormalize(text) {
@@ -2276,9 +2313,40 @@ function visualCuePlan(stage, lower, manifest = VISUALS_MANIFEST) {
   }
   return plan;
 }
+// session-fixes-v1. Pure: turn one line's cue plan into what actually fires.
+//  - 2+ different lens categories in the line (overview / comparison): one 'overview'
+//    cue at once, all cards equal, nothing pops in and out (toric included).
+//  - Exactly one cue in the line (one category, or toric / IC-8 / LAL alone): fire it at
+//    once (that is the topic of the line), no speech-pace delay.
+//  - Otherwise: delays are measured from when she started speaking (elapsedMs already
+//    spoken is taken off), cues already passed collapse into the latest one, and
+//    later cues are spaced at least holdMs apart.
+function visualSchedule(plan, elapsedMs = 0, holdMs = VISUAL_MIN_HOLD_MS) {
+  if (!plan || !plan.length) return [];
+  const cats = new Set(plan.filter(c => LENS_CATEGORIES.includes(c.cue)).map(c => c.cue));
+  if (cats.size >= 2) return [{ cue: 'overview', delayMs: 0 }];
+  if (plan.length === 1) return [{ cue: plan[0].cue, delayMs: 0 }];
+  const spoken = Math.max(0, Math.min(elapsedMs || 0, VISUAL_MAX_SPOKEN_MS));
+  const shifted = plan.map(c => ({ cue: c.cue, delayMs: c.delayMs - spoken }));
+  const due = shifted.filter(c => c.delayMs <= 0);
+  const out = due.length ? [{ cue: due[due.length - 1].cue, delayMs: 0 }] : [];
+  for (const c of shifted.filter(c => c.delayMs > 0)) {
+    if (out.length && out[out.length - 1].cue === c.cue) continue;
+    const d = out.length ? Math.max(c.delayMs, out[out.length - 1].delayMs + holdMs) : c.delayMs;
+    out.push({ cue: c.cue, delayMs: d });
+  }
+  return out;
+}
 // Pure: apply one cue to the state. Never touches the stage.
 function visualApplyCue(state, cue, track, manifest = VISUALS_MANIFEST) {
   const v = { ...state };
+  if (cue === 'overview') { // session-fixes-v1: all three cards equal
+    if (v.stage !== 'lens_options') return v;
+    if (v.slide === 'toric' && track === 'B') return v; // the toric lesson keeps its layer
+    v.slide = null;
+    v.category = null;
+    return v;
+  }
   if (LENS_CATEGORIES.includes(cue)) {
     const cat = manifest.categories[cue];
     if (v.stage !== 'lens_options' || !cat || !cat.enabled) return v;
@@ -2351,6 +2419,7 @@ function ciqVisualRender() {
   panel.dataset.category = focusCat || '';
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
+  ciqVisualLastChangeAt = Date.now();
   const img = document.getElementById('visual-img');
   const map = document.getElementById('lens-map');
   const gmap = document.getElementById('goals-map');
@@ -2432,25 +2501,40 @@ function ciqVisualSync() {
   }
   ciqVisualRender();
 }
-function ciqVisualOnAgentLine(lower) {
+function ciqVisualOnAgentLine(lower, replay) {
   if (!VISUALS_ENABLED || !convoState) return;
   ciqVisualClearCues(); // a new line replaces any cues still pending from the last one
   if (Date.now() - visualState.toolAt < VISUAL_TOOL_PRIORITY_MS) return; // a recent set_visual call wins
+  const now = Date.now();
+  // session-fixes-v1: time cues from when her audio started, not from when the text arrived.
+  const spokenAt = replay ? replay.spokenAt : (ciqAgentSpeakingSince && now - ciqAgentSpeakingSince < VISUAL_MAX_SPOKEN_MS ? ciqAgentSpeakingSince : now);
+  if (!replay) ciqVisualLastLine = { lower, at: now, spokenAt };
   const stage = visualState.stage;
-  for (const step of visualCuePlan(stage, lower)) {
+  const steps = visualSchedule(visualCuePlan(stage, lower), now - spokenAt);
+  // hold the current highlight briefly before the first change of this line
+  const holdLeft = Math.max(0, ciqVisualLastChangeAt + VISUAL_MIN_HOLD_MS - now);
+  for (const step of steps) {
     const run = () => {
       if (!convoState || visualState.stage !== stage) return; // stage moved on: drop it
       visualState = visualApplyCue(visualState, step.cue, convoState.current_track);
       ciqVisualRender();
     };
-    if (step.delayMs <= 0) run(); else visualCueTimers.push(setTimeout(run, step.delayMs));
+    const delay = Math.max(step.delayMs, holdLeft);
+    if (delay <= 0) run(); else visualCueTimers.push(setTimeout(run, delay));
   }
 }
-function ciqVisualOnTrack() {
+function ciqVisualOnTrack(fromTool) {
   if (!VISUALS_ENABLED || !convoState) return;
   ciqVisualClearCues();
   visualState = visualForTrack(visualState, convoState.current_track);
   ciqVisualRender();
+  // session-fixes-v1: a record_track_switch call lands after her line arrived; it used to
+  // wipe that line's highlight (big delay until the next mention). Replay the line.
+  const last = ciqVisualLastLine;
+  if (fromTool && last && Date.now() - last.at < VISUAL_MAX_SPOKEN_MS) {
+    ciqVisualLastChangeAt = 0;
+    ciqVisualOnAgentLine(last.lower, last);
+  }
 }
 function ciqVisualFromTool(visual) {
   if (!VISUALS_ENABLED || !convoState) return 'ignored';
@@ -3606,7 +3690,7 @@ async function startConversation(opts) {
           if (!convoState.tracks_visited.includes(to_track)) convoState.tracks_visited.push(to_track);
           touchState();
           sendTelemetry();
-          if (VISUALS_ENABLED) ciqVisualOnTrack(); // session-visuals-v2
+          if (VISUALS_ENABLED) ciqVisualOnTrack(true); // session-visuals-v2; session-fixes-v1 replays her line
           return 'recorded';
         },
 
@@ -3678,6 +3762,7 @@ async function startConversation(opts) {
       },
 
       onDisconnect: (details) => {
+        closeEndConfirm(); // session-fixes-v1: never leave the End dialog over a finished call
         callConnected = false;
         stopCallTimer();
         clearMuteCapTimer();
@@ -3712,6 +3797,7 @@ async function startConversation(opts) {
       } : {}),
 
       onModeChange: ({ mode }) => {
+        if (VISUALS_ENABLED) ciqVisualOnMode(mode); // session-fixes-v1
         if (mode === 'speaking')       setStatus('speaking',  'ClarityIQ is speaking…');
         else if (mode === 'listening') setStatus('listening', 'Listening…');
         else                           setStatus('idle',      'Processing…');
@@ -3763,6 +3849,7 @@ function triggerPostSession() {
 }
 
 async function endConversation() {
+  closeEndConfirm();
   endingIntentionally = true;
   callConnected = false;
   stopCallTimer();
@@ -4118,7 +4205,24 @@ document.getElementById('email-input').addEventListener('keydown', (e) => {
 
 // ── Events ────────────────────────────────────────────────────────────────────
 document.getElementById('begin-btn').addEventListener('click', () => startConversation());
-document.getElementById('end-btn').addEventListener('click', endConversation);
+// session-fixes-v1: End asks first, unless the button is already "Generate my summary".
+function openEndConfirm() {
+  const dlg = document.getElementById('end-confirm');
+  dlg.hidden = false;
+  document.getElementById('end-confirm-keep').focus();
+}
+function closeEndConfirm() { document.getElementById('end-confirm').hidden = true; }
+document.getElementById('end-btn').addEventListener('click', () => {
+  if (summaryReady) { endConversation(); return; }
+  openEndConfirm();
+});
+document.getElementById('end-confirm-keep').addEventListener('click', () => {
+  closeEndConfirm();
+  document.getElementById('end-btn').focus();
+});
+document.getElementById('end-confirm-yes').addEventListener('click', () => { closeEndConfirm(); endConversation(); });
+document.getElementById('end-confirm').addEventListener('click', (e) => { if (e.target.id === 'end-confirm') closeEndConfirm(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('end-confirm').hidden) closeEndConfirm(); });
 document.getElementById('reconnect-resume').addEventListener('click', () => {
   document.getElementById('reconnect-resume').disabled = true;
   startConversation({ resume: true }).finally(() => {
