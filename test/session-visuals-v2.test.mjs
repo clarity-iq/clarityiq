@@ -1,5 +1,5 @@
 // session-visuals-v2..v4 (launched ON by default; ?v=off is the kill switch): modular visuals manifest with enabled flags, stage
-// changes ONLY by Next, 3 lens categories one at a time, STATIC range dots (v4:
+// checkmarks follow the agent opening sentence (next-follows-agent-v1), 3 lens categories one at a time, STATIC range dots (v4:
 // no speech-driven dots in Lens options or Goals), toric add-on only on the word
 // "toric" or a Track B call and never over the IC-8 or LAL slide, nuance slides,
 // and words always hidden.
@@ -346,7 +346,7 @@ test('set_visual tool (design) is limited to the current stage', () => {
 test('feature flag: ON by default; ?v=off is the kill switch (persisted per tab); ?v=s2 is harmless', () => {
   const def = loadVisuals('');
   assert.equal(def.ctx.VISUALS_ENABLED, true);
-  assert.equal(def.ctx.STAGE_CHANGE_NEXT_ONLY, true); // Next-only behaviour is unchanged from the visuals build
+  assert.equal(def.ctx.STAGE_CHANGE_NEXT_ONLY, true); // flag still tracks visuals; anchors now always run
   assert.equal(def.storage.getItem('ciq_visuals'), null); // default writes nothing
 
   // Unrelated ?v= values and unrelated URLs leave the default (ON) alone.
@@ -390,10 +390,13 @@ test('when visuals are switched off (?v=off): no eager images, no ciq-visuals cl
   assert.equal(off.ctx.ciqVisualFromTool('focal_points'), 'ignored');
 });
 
-test('stage changes ONLY by Next when visuals are ON; agent stage-opening sentence triggers follow the flag', () => {
-  assert.equal(V.STAGE_CHANGE_NEXT_ONLY, true);
-  assert.match(src, /if \(!STAGE_CHANGE_NEXT_ONLY\) \{\s*for \(const entry of ANCHOR_PHRASES\)/);
-  assert.match(src, /if \(!STAGE_CHANGE_NEXT_ONLY && STAGE_ORDER\.indexOf\(convoState\.current_stage\)/);
+test('visuals flag still tracks STAGE_CHANGE_NEXT_ONLY, but checkmarks now follow the agent sentence even when visuals are ON', () => {
+  assert.equal(V.STAGE_CHANGE_NEXT_ONLY, true); // flag still exists and tracks visuals
+  // next-follows-agent-v1: anchors always run; Next only requests the advance.
+  assert.match(src, /for \(const entry of ANCHOR_PHRASES\) \{\s*if \(lower\.includes\(entry\.phrase\)\) \{\s*const allowed = pendingAdvanceTo \|\| nextStageFor\(convoState\);\s*if \(entry\.to === allowed\) applyStageTransition\(entry\.to\);/);
+  assert.doesNotMatch(src, /if \(!STAGE_CHANGE_NEXT_ONLY\) \{\s*for \(const entry of ANCHOR_PHRASES\)/);
+  assert.doesNotMatch(src, /if \(!STAGE_CHANGE_NEXT_ONLY && STAGE_ORDER\.indexOf\(convoState\.current_stage\)/);
+  assert.match(src, /USER_ASKED_NEXT:/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualSync\(\); \/\/ session-visuals-v2\n\}/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualOnAgentLine\(lower\);/);
   assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(\);/g) || []).length, 1);

@@ -170,6 +170,8 @@ button{ font-family:inherit; }
 #next-btn:active{ transform:scale(.98); }
 #next-btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
 #next-btn.invited{ background:var(--forest); color:#fff; box-shadow:0 12px 30px rgba(31,61,44,.22); animation:ciq-next-pulse 2.4s ease-in-out infinite; }
+#next-btn.pending{ box-shadow:0 6px 20px rgba(31,61,44,.08); }
+#next-btn.pending .next-hint{ opacity:.75; }
 @keyframes ciq-next-pulse{ 0%,100%{ box-shadow:0 12px 30px rgba(31,61,44,.22),0 0 0 0 rgba(31,61,44,.18); } 50%{ box-shadow:0 12px 30px rgba(31,61,44,.22),0 0 0 8px rgba(31,61,44,0); } }
 
 /* ── Action bar ── */
@@ -1925,17 +1927,20 @@ function applyStageTransition(toStage) {
   if (toStage === 'readiness') checkReadinessPrecondition();
   convoState.current_stage = toStage;
   touchState();
+  // next-follows-agent-v1: the checkmarks moved, so the Next request is done.
+  if (pendingAdvanceTo && STAGE_ORDER.indexOf(toStage) >= STAGE_ORDER.indexOf(pendingAdvanceTo)) {
+    pendingAdvanceTo = null;
+  }
   renderRoadmap();
   updateProgressBar();
   updateNextButton();
   sendTelemetry();
 }
 
-// ── Tap-next v1: the person controls when the conversation moves on ─────────
-// The Next button (or the person saying "next" after the agent invites it)
-// advances the stage dot forward and tells the agent which stage is now
-// open. The agent's EXACT opening sentences still move the dot too (anchor
-// matching above is unchanged), so either path keeps the bar in step.
+// ── Tap-next v1 / next-follows-agent-v1 ────────────────────────────────────
+// A Next tap or spoken "next" only REQUESTS the next stage. The checkmarks,
+// roadmap and progress bar move when the agent actually opens that stage —
+// usually by saying its EXACT opening sentence (anchor matching below).
 const NEXT_LABELS = {
   foundations: 'The basics', vision_goals: 'Your goals', tier_gate: 'What comes next',
   lens_options: 'Lens options', readiness: 'Getting ready', summary: 'Your summary',
@@ -1946,7 +1951,19 @@ const AGENT_STAGE_NAMES = {
   readiness: 'Stage 5 Readiness', summary: 'Stage 6 Summary',
 };
 let nextInvited = false;     // agent just said "tap Next / say next"
-let lastAdvanceAt = 0;       // debounce: one advance per 2 s
+let lastAdvanceAt = 0;       // debounce: one request per 2 s
+let pendingAdvanceTo = null; // requested stage; checkmarks have not moved yet
+// Distinctive fallbacks if the agent paraphrases the exact opening sentence.
+// Matched only while a Next request is waiting, and only for that stage.
+// Openings use "let's"; invitations use "we'll" — that split avoids a false move.
+const PENDING_STAGE_FALLBACK_CUES = [
+  { cue: "let's start with the basics of cataracts", to: 'foundations' },
+  { cue: "let's talk about your goals and your day-to-day", to: 'vision_goals' },
+  { cue: "let's talk about your lens options", to: 'lens_options' },
+  { cue: "let's get you ready for your appointment", to: 'readiness' },
+  { cue: "let's make sure i've got everything right", to: 'summary' },
+  { cue: "tap the button below", to: 'summary' },
+];
 function nextStageFor(state) {
   if (!state) return null;
   switch (state.current_stage) {
@@ -1965,10 +1982,16 @@ function updateNextButton() {
   const to = nextStageFor(convoState);
   if (!conversation || !convoState || !to) { bar.style.display = 'none'; return; }
   bar.style.display = 'block';
+  const waiting = !!pendingAdvanceTo;
   document.getElementById('next-btn-label').textContent = 'Next: ' + NEXT_LABELS[to] + ' ›';
-  document.getElementById('next-btn-hint').textContent = nextInvited ? '(or say "next")' : '';
-  btn.setAttribute('aria-label', 'Next: go on to ' + NEXT_LABELS[to]);
-  btn.classList.toggle('invited', nextInvited);
+  document.getElementById('next-btn-hint').textContent = waiting
+    ? 'asked — she will move on when ready'
+    : (nextInvited ? '(or say "next")' : '');
+  btn.setAttribute('aria-label', waiting
+    ? 'Next: asked to go on to ' + NEXT_LABELS[to] + '. You can ask again if she is still on this part.'
+    : 'Next: go on to ' + NEXT_LABELS[to]);
+  btn.classList.toggle('pending', waiting);
+  btn.classList.toggle('invited', nextInvited && !waiting);
   // While an upgrade payment is open, moving on would skip the payment check.
   btn.disabled = document.getElementById('upgrade-link-banner').style.display === 'flex';
 }
@@ -1976,14 +1999,20 @@ function advanceByUser(source) {
   if (!conversation || !convoState) return false;
   const now = Date.now();
   if (now - lastAdvanceAt < 2000) return false;
+  // Always aim at the stage after the current one. current_stage no longer
+  // jumps on a tap, so a second tap cannot skip two stages ahead.
   const to = nextStageFor(convoState);
   if (!to) return false;
   lastAdvanceAt = now;
   nextInvited = false;
-  applyStageTransition(to);
+  pendingAdvanceTo = to;
   try {
-    conversation.sendContextualUpdate('USER_ADVANCED: now ' + AGENT_STAGE_NAMES[to] + '. The person ' +
-      (source === 'tap' ? 'tapped Next' : 'said next') + '. Open this stage now with its EXACT opening sentence.');
+    conversation.sendContextualUpdate('USER_ASKED_NEXT: the person ' +
+      (source === 'tap' ? 'tapped Next' : 'said next') +
+      ', asking to move to ' + AGENT_STAGE_NAMES[to] +
+      '. Follow EARLY NEXT: if this stage\'s key points are covered, open ' +
+      AGENT_STAGE_NAMES[to] +
+      ' now with its EXACT opening sentence; otherwise briefly finish the key points first.');
     // A contextual update alone doesn't make the agent speak; a tap also
     // sends "Next" as the person's turn (they said it out loud otherwise).
     if (source === 'tap') conversation.sendUserMessage('Next');
@@ -1992,7 +2021,8 @@ function advanceByUser(source) {
   return true;
 }
 // Spoken backup: a short reply that is basically "next" / "move on", only
-// right after the agent invited it (keeps "what's next for me?" from firing).
+// right after the agent invited it or while a Next request is already waiting
+// (keeps "what's next for me?" from firing).
 function isSpokenNext(text) {
   const t = text.toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!t || t.split(' ').length > 6) return false;
@@ -2078,6 +2108,9 @@ const VISUALS_ENABLED = ciqResolveVisualsFlag(
   typeof location !== 'undefined' ? location.search : '',
   (() => { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch (e) { return null; } })()
 );
+// Kept in step with the visuals flag for existing tests. next-follows-agent-v1
+// no longer uses it to suppress anchor matching: the agent's opening sentence
+// (not the Next tap) is what moves the checkmarks, including when visuals are on.
 const STAGE_CHANGE_NEXT_ONLY = VISUALS_ENABLED;
 const VISUAL_CHARS_PER_SEC = 15;        // speech pace used to time cues inside one line
 const VISUAL_MAX_CUE_DELAY_MS = 25000;
@@ -2851,20 +2884,40 @@ function addTranscriptLine(role, text) {
   // anchor sentences still match if the transcript uses typographic quotes.
   const lower = clean.toLowerCase().replace(/[‘’]/g, "'");
 
-  // Tap-next v1: spoken backup for the Next button.
-  if (role === 'user' && convoState && nextInvited && isSpokenNext(clean)) {
+  // Spoken backup for the Next button. Also allowed while a request is
+  // already waiting, so a second spoken "next" can be the clear second ask.
+  if (role === 'user' && convoState && (nextInvited || pendingAdvanceTo) && isSpokenNext(clean)) {
     advanceByUser('spoken');
   }
 
   // Anchor-phrase detection — agent messages only. See
   // clarityiq_anchor_state_machine_spec_v0_1.md §3 for the phrase table.
   if (role === 'agent' && convoState) {
-    // Stage changes ONLY by Next (button or spoken "next"). When
-    // STAGE_CHANGE_NEXT_ONLY is true, agent stage-opening sentences and the
-    // track-entry stage catch-up are turned off.
-    if (!STAGE_CHANGE_NEXT_ONLY) {
-      for (const entry of ANCHOR_PHRASES) {
+    // next-follows-agent-v1: always match the exact opening sentence, even
+    // when visuals are on. A Next tap no longer moves the checkmarks itself.
+    // Only the requested stage (or, if none is waiting, the immediate next
+    // stage) is accepted, so a later opening line cannot skip two steps.
+    for (const entry of ANCHOR_PHRASES) {
+      if (lower.includes(entry.phrase)) {
+        const allowed = pendingAdvanceTo || nextStageFor(convoState);
+        if (entry.to === allowed) applyStageTransition(entry.to);
+        break;
+      }
+    }
+    // Safety fallback if the exact sentence is paraphrased: only while a
+    // Next request is waiting, and only into that requested stage. Never
+    // move the checkmarks from the tap itself.
+    if (pendingAdvanceTo === 'lens_options') {
+      for (const entry of TRACK_ENTRY_PHRASES) {
         if (lower.includes(entry.phrase)) {
+          applyStageTransition('lens_options');
+          break;
+        }
+      }
+    }
+    if (pendingAdvanceTo) {
+      for (const entry of PENDING_STAGE_FALLBACK_CUES) {
+        if (entry.to === pendingAdvanceTo && lower.includes(entry.cue)) {
           applyStageTransition(entry.to);
           break;
         }
@@ -2872,9 +2925,6 @@ function addTranscriptLine(role, text) {
     }
     for (const entry of TRACK_ENTRY_PHRASES) {
       if (lower.includes(entry.phrase)) {
-        if (!STAGE_CHANGE_NEXT_ONLY && STAGE_ORDER.indexOf(convoState.current_stage) < STAGE_ORDER.indexOf('lens_options')) {
-          applyStageTransition('lens_options');
-        }
         checkTrackEntryAnomaly(entry.track);
         convoState.current_track = entry.track;
         if (!convoState.tracks_visited.includes(entry.track)) {
