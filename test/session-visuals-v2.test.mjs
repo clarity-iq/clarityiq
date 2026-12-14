@@ -399,8 +399,7 @@ test('visuals flag still tracks STAGE_CHANGE_NEXT_ONLY, but checkmarks now follo
   assert.match(src, /USER_ASKED_NEXT:/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualSync\(\); \/\/ session-visuals-v2\n\}/);
   assert.match(src, /if \(VISUALS_ENABLED\) ciqVisualOnAgentLine\(lower\);/);
-  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(\);/g) || []).length, 1);
-  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(true\);/g) || []).length, 1); // session-fixes-v1: tool path replays her line
+  assert.equal((src.match(/if \(VISUALS_ENABLED\) ciqVisualOnTrack\(\);/g) || []).length, 2);
 });
 
 test('words panel always starts hidden; nothing remembered', () => {
