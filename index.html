@@ -753,15 +753,6 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
       </div>
     </div>
 
-    <div class="screen-question">
-      <div class="screen-question-label">If a lens fit your goals better, would you be willing to pay extra out of pocket for it?</div>
-      <div class="choice-row" id="pre-pay-extra-choices">
-        <button class="choice-btn" data-value="yes">Yes</button>
-        <button class="choice-btn" data-value="maybe">Maybe</button>
-        <button class="choice-btn" data-value="no">No</button>
-      </div>
-    </div>
-
     <button class="screen-submit" id="pre-survey-submit" disabled>Continue</button>
   </div>
 
@@ -795,7 +786,7 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
   <!-- Post-survey (Batch 2.1) -->
   <div id="post-survey" class="screen">
     <h1 class="screen-title">One more thing</h1>
-    <div class="screen-sub">Same questions as before the conversation, now that you've reached the summary. This is how we measure whether it helped.</div>
+    <div class="screen-sub">Same two questions as before the conversation, now that you've reached the summary. This is how we measure whether it helped.</div>
 
     <div class="screen-question">
       <div class="screen-question-label">How confident do you feel now about understanding your lens options and their trade-offs?</div>
@@ -821,15 +812,6 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
         <button class="choice-btn" data-value="upgraded">A lens that may reduce glasses for some distances</button>
         <button class="choice-btn" data-value="glasses_free">A lens aimed at the least glasses use</button>
         <button class="choice-btn" data-value="not_sure">Not sure yet</button>
-      </div>
-    </div>
-
-    <div class="screen-question">
-      <div class="screen-question-label">If a lens fit your goals better, would you be willing to pay extra out of pocket for it?</div>
-      <div class="choice-row" id="post-pay-extra-choices">
-        <button class="choice-btn" data-value="yes">Yes</button>
-        <button class="choice-btn" data-value="maybe">Maybe</button>
-        <button class="choice-btn" data-value="no">No</button>
       </div>
     </div>
 
@@ -1570,13 +1552,6 @@ function showEmailVerifyScreen(accessCode, onVerified) {
 // optional after-survey can be paired with the before-survey. Kept in this
 // browser only (localStorage ciq_sv), removed from the URL right away.
 const CIQ_SV_KEY = 'ciq_sv';
-function ciqSurveyLink() {
-  try {
-    const sv = localStorage.getItem(CIQ_SV_KEY);
-    if (sv && /^[0-9a-z]{6,10}\.[0-9a-f]{16}\.[A-Za-z0-9_-]{32}$/.test(sv)) return { survey_id: sv };
-  } catch (e) {}
-  return {};
-}
 (function () {
   try {
     const u = new URL(window.location.href);
@@ -2765,9 +2740,6 @@ let preConfidence  = null;
 let preLeaning     = null;
 let postConfidence = null;
 let postLeaning    = null;
-// survey-v2: "willing to pay extra out of pocket" before/after (yes/maybe/no)
-let prePayExtra    = null;
-let postPayExtra   = null;
 let skipPopulationQ = false; // survey merge v1: consultation question skipped (free flow, site survey answered)
 let stopReason = null;        // survey merge v1: why the call ended before the summary
 let pendingSummaryResult = null; // AI summary held here until email gate (2.3) clears it
@@ -2814,14 +2786,6 @@ async function sendTelemetry(extra = {}) {
     pre_leaning: preLeaning,
     post_confidence: postConfidence,
     post_leaning: postLeaning,
-    pay_extra_before: prePayExtra,
-    pay_extra_after: postPayExtra,
-    // survey-v2: anonymous link to the site before-survey (random signed id,
-    // no name/email). The Worker verifies it and stores its random part.
-    ...ciqSurveyLink(),
-    // survey-v2: always record the source tag (incl. the internal flag) so
-    // internal runs can be filtered out of the stored session record.
-    src: CIQ_SRC,
     // Tracking patch A: source tag (only when explicitly tagged; no personal data).
     ...ciqSessionSource(),
     ...extra,
@@ -3990,18 +3954,14 @@ function resetUI() {
   preLeaning     = null;
   postConfidence = null;
   postLeaning    = null;
-  prePayExtra    = null;
-  postPayExtra   = null;
   pendingSummaryResult = null;
   document.getElementById('upgrade-link-banner').style.display = 'none';
   resetChoiceGroup('pre-age-band-choices');
   resetChoiceGroup('pre-population-choices');
   resetChoiceGroup('pre-confidence-scale');
   resetChoiceGroup('pre-leaning-choices');
-  resetChoiceGroup('pre-pay-extra-choices');
   resetChoiceGroup('post-confidence-scale');
   resetChoiceGroup('post-leaning-choices');
-  resetChoiceGroup('post-pay-extra-choices');
   resetChoiceGroup('stop-reason-choices');
   stopReason = null;
   document.getElementById('pre-survey-submit').disabled  = true;
@@ -4116,25 +4076,20 @@ function applyPreSurveyMode() {
 }
 function checkPreSurveyComplete() {
   document.getElementById('pre-survey-submit').disabled =
-    !(preConfidence && preLeaning && prePayExtra && ageBand && (populationFilter || skipPopulationQ));
+    !(preConfidence && preLeaning && ageBand && (populationFilter || skipPopulationQ));
 }
 setupChoiceGroup('pre-age-band-choices', (v) => { ageBand = v; checkPreSurveyComplete(); });
 setupChoiceGroup('pre-population-choices', (v) => { populationFilter = v; checkPreSurveyComplete(); });
 setupChoiceGroup('pre-confidence-scale', (v) => { preConfidence = Number(v); checkPreSurveyComplete(); });
 setupChoiceGroup('pre-leaning-choices', (v) => { preLeaning = v; checkPreSurveyComplete(); });
-setupChoiceGroup('pre-pay-extra-choices', (v) => { prePayExtra = v; checkPreSurveyComplete(); });
 setupChoiceGroup('post-confidence-scale', (v) => {
   postConfidence = Number(v);
-  checkPostSurveyComplete();
+  document.getElementById('post-survey-submit').disabled = !(postConfidence && postLeaning);
 });
 setupChoiceGroup('post-leaning-choices', (v) => {
   postLeaning = v;
-  checkPostSurveyComplete();
+  document.getElementById('post-survey-submit').disabled = !(postConfidence && postLeaning);
 });
-setupChoiceGroup('post-pay-extra-choices', (v) => { postPayExtra = v; checkPostSurveyComplete(); });
-function checkPostSurveyComplete() {
-  document.getElementById('post-survey-submit').disabled = !(postConfidence && postLeaning && postPayExtra);
-}
 
 document.getElementById('pre-survey-submit').addEventListener('click', () => {
   // Session code is generated HERE, at the true start of the session —
@@ -4222,9 +4177,6 @@ document.getElementById('as-submit').addEventListener('click', async () => {
   // questions (same wording, both 1-10), not the site pop-up.
   if (postConfidence != null) body.confidence = postConfidence;
   if (preConfidence != null) body.confidence_before = preConfidence;
-  if (prePayExtra) body.pay_extra_before = prePayExtra;
-  if (postPayExtra) body.pay_extra_after = postPayExtra;
-  try { body.src = CIQ_SRC; } catch (e) {}
   if (asPrepared != null) body.prepared = asPrepared;
   if (asVoice) body.voice = asVoice;
   if (asWouldPay) body.would_pay = asWouldPay;
@@ -4277,7 +4229,6 @@ document.getElementById('stop-submit').addEventListener('click', async () => {
       let sv = null;
       try { sv = localStorage.getItem(CIQ_SV_KEY); } catch (e) {}
       if (sv) body.survey_id = sv; // kept (not removed) so a later full session can still pair
-      try { body.src = CIQ_SRC; } catch (e) {}
       if (stopReason) body.stop_reason = stopReason;
       if (detail) body.stop_detail = detail;
       const btn = document.getElementById('stop-submit');
