@@ -96,7 +96,7 @@ button{ font-family:inherit; }
 #voice-panel{ order:4; flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:8px var(--pad) 8px; gap:10px; }
 #voice-panel::-webkit-scrollbar,#transcript-wrap::-webkit-scrollbar{ width:4px; }
 #voice-panel::-webkit-scrollbar-thumb,#transcript-wrap::-webkit-scrollbar-thumb{ background:var(--rule); border-radius:2px; }
-#orb-stage{ order:1; } #orb{ order:1; } #status-pill{ order:2; } #upgrade-link-banner{ order:3; } #transcript-wrap{ order:4; } #error-box{ order:5; }
+#orb-stage{ order:1; } #orb{ order:1; } #status-pill{ order:2; } #transcript-wrap{ order:4; } #error-box{ order:5; }
 #expect-card{ order:0; }
 
 /* ready: what to expect */
@@ -115,10 +115,6 @@ button{ font-family:inherit; }
 #status-dot{ display:none; }
 #status-text:empty{ display:none; }
 
-/* upgrade banner (shown by the agent's client tool) */
-#upgrade-link-banner{ width:100%; max-width:560px; display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 22px; margin:4px 0; background:#fff; border:0; border-radius:22px; box-shadow:var(--shadow); text-align:center; animation:none; }
-#upgrade-link-text{ font-size:17px; color:var(--ink-2); font-weight:500; }
-#upgrade-link-btn{ display:inline-flex; align-items:center; padding:15px 26px; background:var(--forest); color:#fff; text-decoration:none; border-radius:999px; font-size:16px; font-weight:600; box-shadow:0 10px 26px rgba(31,61,44,.2); }
 
 /* ── Orb: sage glass, reacts to the voice state ── */
 #orb{ position:relative; flex:none; width:200px; height:200px; margin:46px auto 40px; border-radius:50%; overflow:visible;
@@ -281,6 +277,10 @@ button{ font-family:inherit; }
 .screen-submit{ margin-top:12px; }
 .screen-submit:disabled{ opacity:.4; cursor:not-allowed; box-shadow:none; }
 .as-skip{ background:none; border:0; color:var(--ink-3); font-size:15px; margin-top:14px; cursor:pointer; text-decoration:underline; align-self:center; }
+.pre-skip{ min-height:44px; padding:10px 16px; font-size:17px; color:var(--forest); }
+.screen-sub + .pre-skip{ align-self:flex-start; margin:-18px 0 14px; padding-left:0; }
+#pre-heard-other-wrap{ margin-top:12px; }
+#pre-heard-other-wrap .as-hint{ display:block; margin-bottom:8px; }
 .as-consent{ display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink-2); margin-top:10px; line-height:1.45; }
 .as-consent input{ margin-top:3px; width:18px; height:18px; accent-color:var(--forest); flex:none; }
 .as-error{ color:var(--terra); font-size:15px; margin-top:6px; min-height:1em; }
@@ -410,7 +410,7 @@ body.summary-expanded #summary-body{ overflow:visible; max-height:none; flex:non
   #app:has(#roadmap:empty) #orb{ grid-column:2; grid-row:1; width:240px; height:240px; margin:70px auto 56px; }
   #app:has(#roadmap:empty) #status-pill{ grid-column:2; grid-row:2; }
   #app:has(#roadmap:empty) #transcript-wrap{ grid-column:2; grid-row:3; min-height:0; }
-  #app:has(#roadmap:empty) #upgrade-link-banner,#app:has(#roadmap:empty) #error-box{ grid-column:1; }
+  #app:has(#roadmap:empty) #error-box{ grid-column:1; }
   #app:has(#roadmap:empty) #action-bar{ width:100%; max-width:1180px; margin:0 auto; padding:10px var(--pad) 28px; justify-content:flex-start; }
   #app:has(#roadmap:empty) #begin-btn{ width:auto; }
 
@@ -469,7 +469,6 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
 #app:has(#roadmap:not(:empty)) #orb svg{ width:24px; height:24px; }
 #app:has(#roadmap:not(:empty)) #status-pill{ font-size:18px; line-height:1.25; }
 #app:has(#roadmap:not(:empty)) #error-box{ order:3; flex:none; }
-#app:has(#roadmap:not(:empty)) #upgrade-link-banner{ flex:none; }
 #app:has(#roadmap:not(:empty)) #transcript-wrap{
   flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain;
   gap:8px; padding:10px 2px 6px; max-width:720px;
@@ -614,7 +613,6 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
 #app.ciq-visuals:has(#roadmap:not(:empty)) #orb svg{ width:16px; height:16px; }
 #app.ciq-visuals:has(#roadmap:not(:empty)) #orb::before{ border-width:1px; box-shadow:none; }
 #app.ciq-visuals:has(#roadmap:not(:empty)) #status-pill{ grid-area:status; justify-content:flex-start; text-align:left; font-size:17px; align-self:center; }
-#app.ciq-visuals:has(#roadmap:not(:empty)) #upgrade-link-banner{ grid-area:banner; justify-self:center; }
 #app.ciq-visuals:has(#roadmap:not(:empty)) #error-box{ grid-area:err; }
 #app.ciq-visuals:has(#roadmap:not(:empty)) #words-toggle{ grid-area:toggle; display:inline-flex; align-items:center; gap:8px; align-self:center; min-height:44px; padding:0 16px; border:0; border-radius:999px; background:#fff; color:var(--forest); font-size:15px; font-weight:600; box-shadow:var(--shadow-sm); cursor:pointer; }
 #words-toggle .wt-ic{ width:10px; height:10px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-135deg) translate(-2px,-2px); transition:transform .25s; }
@@ -655,16 +653,16 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
 <body>
 <div id="app" role="main">
 
-  <!-- Password gate -->
+  <!-- Access code gate -->
   <div id="gate">
     <div class="gate-main">
       <div class="ciq-eyebrow">Your lens conversation</div>
       <h1 id="gate-title">Welcome. Let&rsquo;s get you started.</h1>
-      <div id="gate-sub">Enter your password or access code to continue</div>
-      <label class="field-label" for="gate-input">Password or access code</label>
-      <input id="gate-input" type="password" autocomplete="off" placeholder="Password or access code" />
+      <div id="gate-sub">Enter your access code to continue</div>
+      <label class="field-label" for="gate-input">Access code</label>
+      <input id="gate-input" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Access code" />
       <button id="gate-submit">Continue</button>
-      <div id="gate-error">Incorrect password or access code</div>
+      <div id="gate-error">Incorrect access code</div>
       <div class="ciq-private">Private. We don&rsquo;t keep a recording or transcript of your conversation.</div>
     </div>
     <figure class="gate-art" aria-hidden="true">
@@ -706,6 +704,32 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
   <div id="pre-survey" class="screen">
     <h1 class="screen-title">Before we begin</h1>
     <div class="screen-sub">A few quick questions — this helps us understand how helpful this conversation actually is.</div>
+    <button type="button" class="as-skip pre-skip" data-paid-survey hidden>Skip to session</button>
+
+    <!-- paid-switch-v1: paid sessions only. A free launch pass answers these
+         on clarityiq.ai before checkout. -->
+    <div class="screen-question" data-paid-survey hidden>
+      <div class="screen-question-label">Where are you right now?</div>
+      <div class="choice-row" id="pre-stage-choices">
+        <button class="choice-btn" data-value="just_learning">Just learning</button>
+        <button class="choice-btn" data-value="surgery_planned">Surgery being planned</button>
+        <button class="choice-btn" data-value="date_set">Surgery date set</button>
+        <button class="choice-btn" data-value="helping_someone">Helping someone else</button>
+        <button class="choice-btn" data-value="one_eye_done">One eye done, second eye ahead</button>
+        <button class="choice-btn" data-value="already_had_surgery">Already had surgery</button>
+      </div>
+    </div>
+
+    <div class="screen-question" data-paid-survey hidden>
+      <div class="screen-question-label">What matters most to you?</div>
+      <div class="choice-row" id="pre-matters-choices">
+        <button class="choice-btn" data-value="distance">Distance vision</button>
+        <button class="choice-btn" data-value="reading">Reading without glasses</button>
+        <button class="choice-btn" data-value="cost">Cost</button>
+        <button class="choice-btn" data-value="night_driving">Night driving</button>
+        <button class="choice-btn" data-value="not_sure">Not sure yet</button>
+      </div>
+    </div>
 
     <div class="screen-question">
       <div class="screen-question-label">Which age range are you in?</div>
@@ -762,7 +786,25 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
       </div>
     </div>
 
+    <div class="screen-question" data-paid-survey hidden>
+      <div class="screen-question-label">How did you hear about ClarityIQ? (optional)</div>
+      <div class="choice-row" id="pre-heard-choices">
+        <button class="choice-btn" data-value="eye_doctor">Eye doctor or surgeon</button>
+        <button class="choice-btn" data-value="friend_family">Friend or family</button>
+        <button class="choice-btn" data-value="search">Online search</button>
+        <button class="choice-btn" data-value="social">Social media</button>
+        <button class="choice-btn" data-value="forum">Online group or forum</button>
+        <button class="choice-btn" data-value="other">Other</button>
+      </div>
+      <div id="pre-heard-other-wrap" hidden>
+        <label class="as-hint" for="pre-heard-other">Where? (optional) Please don't include names, phone numbers, or health details.</label>
+        <input id="pre-heard-other" class="as-text" type="text" maxlength="200" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="consent-line" data-paid-survey hidden>By continuing, you agree that your answers are used to improve ClarityIQ, as described in our <a href="https://clarityiq.ai/privacy.html#survey" target="_blank" rel="noopener">Privacy Policy</a>.</div>
     <button class="screen-submit" id="pre-survey-submit" disabled>Continue</button>
+    <button type="button" class="as-skip pre-skip" data-paid-survey hidden>Skip to session</button>
   </div>
 
   <!-- Before You Begin: AI disclosure + educational disclaimer, combined.
@@ -795,7 +837,7 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
   <!-- Post-survey (Batch 2.1) -->
   <div id="post-survey" class="screen">
     <h1 class="screen-title">One more thing</h1>
-    <div class="screen-sub">Same questions as before the conversation, now that you've reached the summary. This is how we measure whether it helped.</div>
+    <div class="screen-sub" id="post-survey-sub">Same questions as before the conversation, now that you've reached the summary. This is how we measure whether it helped.</div>
 
     <div class="screen-question">
       <div class="screen-question-label">How confident do you feel now about understanding your lens options and their trade-offs?</div>
@@ -1054,12 +1096,6 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
     </div>
 
     <div id="status-pill"><div id="status-dot"></div><span id="status-text">Ready to begin</span></div>
-
-    <!-- Inline tappable upgrade payment link — present_upgrade_link client tool -->
-    <div id="upgrade-link-banner" style="display:none">
-      <div id="upgrade-link-text">Complete your upgrade to the full IOL ClarityIQ Session</div>
-      <a id="upgrade-link-btn" href="#" target="_blank" rel="noopener">Complete upgrade — $200</a>
-    </div>
 
     <div id="orb">
       <span class="orb-ring r1" aria-hidden="true"></span><span class="orb-ring r2" aria-hidden="true"></span><span class="orb-ring r3" aria-hidden="true"></span>
@@ -1469,7 +1505,7 @@ function isFeatureAvailable(featureKey) {
 //     prior successful verification (Batch 3.5's checkout-session-id
 //     localStorage entry is gone — the code is now the durable identifier).
 //  3. Returning on a new device/cleared browser: manual entry through the
-//     gate (see checkGatePassword), using the code emailed at purchase time.
+//     gate (see checkGateCode), using the code emailed at purchase time.
 // /verify-purchase is the source of truth for all three; it's read-only
 // (safe to call on every load/refresh) — consumption of the Starter tier's
 // single use only happens via /consume-starter, called from
@@ -1488,6 +1524,9 @@ async function callVerifyPurchase(params) {
   }
 }
 
+function isPaidPurchase() {
+  return !!(purchaseInfo && !purchaseInfo.free && !purchaseInfo.practice);
+}
 function applyVerifiedPurchase(result) {
   ciqAdoptPurchaseSource(result); // Tracking patch A (no-op unless the Worker returns utm_source)
   CURRENT_TIER = result.tier;
@@ -1497,8 +1536,15 @@ function applyVerifiedPurchase(result) {
     expires_at: result.expires_at || null,
     free: result.free === true, // free-phase-bundle: free launch code (1 completed session or 7 days)
     practice: result.practice === true, // practice-profile-v1: code made in a surgeon's dashboard
+    survey_done: false, // paid-switch-v1: this paid code already has before-session answers
     used: false,
   };
+  if (isPaidPurchase()) {
+    // The Worker returns a survey link only when this code has answers. Any
+    // other link in this browser is from an earlier free pass: drop it.
+    purchaseInfo.survey_done = saveSurveyLink(result.survey_id);
+    if (!purchaseInfo.survey_done) { try { localStorage.removeItem(CIQ_SV_KEY); } catch (e) {} }
+  }
   if (result.access_code) {
     localStorage.setItem(ACCESS_CODE_STORAGE_KEY, result.access_code);
   }
@@ -1570,6 +1616,11 @@ function showEmailVerifyScreen(accessCode, onVerified) {
 // optional after-survey can be paired with the before-survey. Kept in this
 // browser only (localStorage ciq_sv), removed from the URL right away.
 const CIQ_SV_KEY = 'ciq_sv';
+function saveSurveyLink(id) {
+  if (typeof id !== 'string' || !/^[0-9a-z]{6,10}\.[0-9a-f]{16}\.[A-Za-z0-9_-]{32}$/.test(id)) return false;
+  try { localStorage.setItem(CIQ_SV_KEY, id); } catch (e) {}
+  return true;
+}
 function ciqSurveyLink() {
   try {
     const sv = localStorage.getItem(CIQ_SV_KEY);
@@ -1644,10 +1695,12 @@ async function verifyAndApplyPurchase() {
         });
       }
     }
-  } else if (result && (result.reason === 'expired' || result.reason === 'already_used' || result.reason === 'free_used' || result.reason === 'practice_used' || result.reason === 'practice_code')) {
-    // Dead code (Direct: a surgeon-made code is refused here too) — stop re-checking it on future loads.
+  } else if (result && (result.reason === 'expired' || result.reason === 'already_used' || result.reason === 'free_used' || result.reason === 'practice_used' || result.reason === 'practice_code' || result.reason === 'refunded')) {
+    // Dead code (Direct: a surgeon-made code is refused here too) — stop
+    // re-checking it on future loads, and go back to the code screen even if
+    // this tab was already unlocked.
     localStorage.removeItem(ACCESS_CODE_STORAGE_KEY);
-    if (result.reason === 'free_used' || result.reason === 'practice_used' || result.reason === 'practice_code' || result.message) showGateNotice(result.message || FREE_CODE_MESSAGES[result.reason]);
+    returnToGate(result.message || FREE_CODE_MESSAGES[result.reason]);
   }
   } finally {
     // Adopted source (if any) is already on CIQ_SRC. Always flush after a
@@ -1657,9 +1710,8 @@ async function verifyAndApplyPurchase() {
   }
 }
 
-// Manual path: gate input treated as an access code once it fails to match
-// the static password. Returns true/false so checkGatePassword knows
-// whether to unlock or show the error state.
+// Manual path: the typed access code. Returns true/false so checkGateCode
+// knows whether to unlock or show the error state.
 async function tryApplyAccessCode(code) {
   if (!code) return false;
   const result = await callVerifyPurchase({ access_code: code });
@@ -1667,7 +1719,7 @@ async function tryApplyAccessCode(code) {
     applyVerifiedPurchase(result);
     return true;
   }
-  if (result && (result.reason === 'free_used' || result.reason === 'practice_used' || result.reason === 'practice_code' || (result.reason === 'expired' && result.message))) {
+  if (result && (result.reason === 'free_used' || result.reason === 'practice_used' || result.reason === 'practice_code' || result.reason === 'refunded' || (result.reason === 'expired' && result.message))) {
     return { notice: result.message || FREE_CODE_MESSAGES[result.reason] };
   }
   return false;
@@ -1679,6 +1731,18 @@ function showGateNotice(text) {
   if (!el || !text) return;
   el.textContent = text;
   el.style.display = 'block';
+}
+
+// paid-switch-v1: back to the code screen, with a plain note.
+function returnToGate(text) {
+  try { sessionStorage.removeItem('clarityiq_unlocked'); } catch (e) {}
+  purchaseInfo = null;
+  CURRENT_TIER = 'free';
+  showScreen(null);
+  document.getElementById('voice-panel').style.display = 'none';
+  document.getElementById('action-bar').style.display = 'none';
+  document.getElementById('gate').style.display = '';
+  showGateNotice(text);
 }
 
 // Consumes the Starter tier's single use. Only called at the moment a
@@ -1704,43 +1768,24 @@ async function consumeStarterIfNeeded() {
 
 verifyAndApplyPurchase();
 
-// ── Password gate ──────────────────────────────────────────────────────────────
-// 'vision' is Martin's own standing internal/beta access, kept separate from
-// 'test' (informal/founder tester word) so 'test' can be retired later
-// (removed from this array) without touching Martin's own access.
-const GATE_HASHES = [
-  '5944ae849448011ca08c3785f1de1a54c8a96d6c23f787f9d962b624edd4151d', // vision
-  '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', // test
-];
-
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 // ── Screen switching (pre-survey / post-survey / email gate) ────────────────────
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
   if (id) document.getElementById(id).classList.add('active');
 }
 
-// Shared by both unlock paths: the static internal/beta password and a
-// verified purchase (auto-applied or manually entered as an access code).
+// Unlocks after a verified purchase (auto-applied or a typed access code).
 function unlockApp() {
   sessionStorage.setItem('clarityiq_unlocked', '1');
   document.getElementById('gate').style.display = 'none';
   resetUI();
 }
 
-async function checkGatePassword() {
+// paid-switch-v1: the only way in is a real access code. The Worker checks it
+// again before every voice session, so this screen is not the paywall.
+async function checkGateCode() {
   const input = document.getElementById('gate-input');
-  const value = input.value.trim();
-  const hash  = await sha256Hex(value.toLowerCase());
-  if (GATE_HASHES.includes(hash)) {
-    unlockApp();
-    return;
-  }
-  // Not the static password — try it as a purchase access code.
+  const value = input.value.trim().toUpperCase();
   const applied = await tryApplyAccessCode(value);
   if (applied && applied.notice) {
     showGateNotice(applied.notice);
@@ -1759,7 +1804,7 @@ async function checkGatePassword() {
     showEmailVerifyScreen(value, () => unlockApp());
     return;
   }
-  document.getElementById('gate-error').textContent = 'Incorrect password or access code';
+  document.getElementById('gate-error').textContent = 'Incorrect access code';
   document.getElementById('gate-error').style.display = 'block';
   input.value = '';
   input.focus();
@@ -1770,9 +1815,9 @@ async function checkGatePassword() {
 // initialized. That hit the temporal dead zone and blanked the page:
 // "Cannot access 'endingIntentionally' before initialization". The gate
 // listeners can stay; the unlock/reset itself runs at boot, below.
-document.getElementById('gate-submit').addEventListener('click', checkGatePassword);
+document.getElementById('gate-submit').addEventListener('click', checkGateCode);
 document.getElementById('gate-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') checkGatePassword();
+  if (e.key === 'Enter') checkGateCode();
 });
 
 // Shown once, right after a fresh purchase — see verifyAndApplyPurchase().
@@ -1847,7 +1892,7 @@ const STALE_STATE_THRESHOLD_MS = 10 * 60 * 1000; // §6 — recommended starting
 let convoState = null; // the state object itself — see initConvoState()
 let staleLogged = false;
 
-// Testers/beta access (password gate, no purchase) default to full
+// Any session without a Starter purchase defaults to full
 // "session" tier behavior — richest content, exercises both the tier
 // gate skip and everything downstream. This app has no public "free"
 // tier per CLAUDE.md; CURRENT_TIER === 'free' here only ever means a
@@ -2017,8 +2062,6 @@ function updateNextButton() {
     : 'Next: go on to ' + NEXT_LABELS[to]);
   btn.classList.toggle('pending', waiting);
   btn.classList.toggle('invited', nextInvited && !waiting);
-  // While an upgrade payment is open, moving on would skip the payment check.
-  btn.disabled = document.getElementById('upgrade-link-banner').style.display === 'flex';
 }
 function advanceByUser(source) {
   if (!conversation || !convoState) return false;
@@ -2668,7 +2711,7 @@ function fmtElapsed(ms) {
 }
 function tickCallTimer() {
   if (!callStartedAt) return;
-  updateNextButton(); // also re-enables Next once an upgrade banner closes
+  updateNextButton();
   const minuteMs = ciqMinuteMs();
   const elapsed = Date.now() - callStartedAt;
   const realMs = elapsed * (60000 / minuteMs);
@@ -2755,8 +2798,6 @@ let sessionStartedAt = 0;
 let ageBand          = null;   // set via pre-survey tap/select (1.3, moved from voice)
 let populationFilter = null;   // set via pre-survey tap/select (1.4, moved from voice)
 let clarityTapCount  = 0;      // stubbed — no clarity-tap UI exists yet
-let upgradeCheckoutSessionId = null; // in-progress upgrade Checkout Session, if any
-let upgradeCheckAttempts     = 0;
 
 // ── Pre/post survey state (Batch 2.1) — joined onto the same telemetry record
 // via sessionCode, NOT a separate record. See sendTelemetry() below.
@@ -2768,6 +2809,11 @@ let postLeaning    = null;
 // survey-v2: "willing to pay extra out of pocket" before/after (yes/maybe/no)
 let prePayExtra    = null;
 let postPayExtra   = null;
+// paid-switch-v1: the before-session questions a paid buyer answers here.
+let preStage   = null;
+let preMatters = null;
+let preHeard   = null;
+let surveySkipped = false;
 let skipPopulationQ = false; // survey merge v1: consultation question skipped (free flow, site survey answered)
 let stopReason = null;        // survey merge v1: why the call ended before the summary
 let pendingSummaryResult = null; // AI summary held here until email gate (2.3) clears it
@@ -2788,12 +2834,12 @@ async function sendTelemetry(extra = {}) {
     session_code: sessionCode,
     tier: convoState ? convoState.tier : null,
     // Derived from raw CURRENT_TIER, not convoState.tier — the latter already
-    // normalizes the password-gate default ('free') up to 'session' for
+    // normalizes the default ('free') up to 'session' for
     // conversation-flow purposes (see initConvoState), which would erase the
     // one signal that distinguishes a test entry from a real purchase.
     // CURRENT_TIER only ever becomes non-'free' via applyVerifiedPurchase(),
     // which exclusively fires on a verified Stripe-derived access code —
-    // never on the password-gate path (vision/future test word).
+    // never otherwise.
     code_source: CURRENT_TIER === 'free' ? 'test' : (purchaseInfo && purchaseInfo.free ? 'free_code' : (purchaseInfo && purchaseInfo.practice ? 'practice_code' : 'paid')),
     current_stage: convoState ? convoState.current_stage : null,
     current_track: convoState ? convoState.current_track : null,
@@ -3603,9 +3649,10 @@ async function startConversation(opts) {
       showError('This IOL ClarityIQ Starter session has already been used. Each Starter purchase covers a single session.');
       return;
     }
-  } else {
-    sessionCode = generateSessionCode();
   }
+  // A resumed call gets its own session code. It is only adopted once the
+  // Worker has accepted it: the summary email needs a code that really started.
+  const voiceSessionCode = resume ? generateSessionCode() : sessionCode;
 
   // 4.4: fetch a short-lived signed URL server-side instead of connecting
   // with the bare public agent ID — the Worker holds the real ElevenLabs
@@ -3621,16 +3668,17 @@ async function startConversation(opts) {
     const voiceRes = await fetch(PROXY_URL + '/api/get-voice-session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ClarityIQ-Key': CLIENT_KEY },
-      body: JSON.stringify({ session_code: sessionCode, access_code: purchaseInfo ? purchaseInfo.access_code : null, src: CIQ_SRC }),
+      body: JSON.stringify({ session_code: voiceSessionCode, access_code: purchaseInfo ? purchaseInfo.access_code : null, src: CIQ_SRC }),
     });
     if (voiceRes.status === 429) {
       const data = await voiceRes.json().catch(() => ({}));
+      const message = data.message || 'Too many attempts from this connection — please try again shortly.';
       setStatus('idle', '');
       beginBtn.disabled = false;
-      showError(data.message || 'Too many attempts from this connection — please try again shortly.');
+      if (resume) showReconnectScreen(message); else showError(message);
       return;
     }
-    if (voiceRes.status === 403) {
+    if (voiceRes.status === 401 || voiceRes.status === 403) {
       // practice-profile v1.1: surgeon code already used (1 session + 1 restart).
       const data = await voiceRes.json().catch(() => ({}));
       if (data.error === 'practice_code') {
@@ -3650,11 +3698,22 @@ async function startConversation(opts) {
         }
         return;
       }
+      // paid-switch-v1: the code is missing, unknown, refunded, expired or
+      // used up. A dropped call stays on its screen so the summary is still
+      // reachable; a new start goes back to the code screen.
+      const message = data.message || 'We could not start your session with this access code. Please enter it again, or email support@clarityiq.ai.';
+      setStatus('idle', '');
+      beginBtn.disabled = false;
+      if (resume) { showReconnectNoRestart(message); return; }
+      if (voiceRes.status === 403) { try { localStorage.removeItem(ACCESS_CODE_STORAGE_KEY); } catch (e) {} }
+      returnToGate(message);
+      return;
     }
     if (!voiceRes.ok) throw new Error('voice session request failed');
     const voiceData = await voiceRes.json();
     signedUrl = voiceData.signed_url;
     if (!signedUrl) throw new Error('no signed_url in response');
+    sessionCode = voiceSessionCode;
   } catch (e) {
     setStatus('idle', '');
     beginBtn.disabled = false;
@@ -3701,74 +3760,10 @@ async function startConversation(opts) {
           return 'recorded';
         },
 
-        present_upgrade_link: async () => {
-          upgradeCheckAttempts = 0;
-          try {
-            const res = await fetch(PROXY_URL + '/create-upgrade-checkout-session', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'X-ClarityIQ-Key': CLIENT_KEY },
-              body: JSON.stringify({ access_code: purchaseInfo ? purchaseInfo.access_code : null, session_code: sessionCode }),
-            });
-            const data = await res.json();
-            if (!res.ok || !data.url) {
-              return { ok: false, error: data.error || 'could_not_create_link' };
-            }
-            upgradeCheckoutSessionId = data.checkout_session_id;
-            document.getElementById('upgrade-link-btn').href = data.url;
-            document.getElementById('upgrade-link-banner').style.display = 'flex';
-            updateNextButton();
-            return { ok: true };
-          } catch (e) {
-            return { ok: false, error: 'network_error' };
-          }
-        },
-
-        check_upgrade_status: async () => {
-          if (!upgradeCheckoutSessionId) return { status: 'error' };
-          upgradeCheckAttempts++;
-          try {
-            const res = await fetch(PROXY_URL + '/check-upgrade-status', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'X-ClarityIQ-Key': CLIENT_KEY },
-              body: JSON.stringify({ checkout_session_id: upgradeCheckoutSessionId, session_code: sessionCode }),
-            });
-            const data = await res.json();
-
-            if (data.status === 'confirmed') {
-              document.getElementById('upgrade-link-banner').style.display = 'none';
-              CURRENT_TIER = 'session';
-              convoState.tier = 'session';
-              convoState.tier_gate_outcome = 'upgraded';
-              if (purchaseInfo) purchaseInfo.tier = 'session';
-              touchState();
-              renderRoadmap();
-              updateProgressBar();
-              updateNextButton();
-              sendTelemetry();
-              return { status: 'confirmed' };
-            }
-
-            // Spec §4: not confirmed after retries -> declined. Two calls
-            // (this one plus the one before it) matches the conversation
-            // script's "wait briefly, check again" -> give-up sequence.
-            if (upgradeCheckAttempts >= 2) {
-              document.getElementById('upgrade-link-banner').style.display = 'none';
-              convoState.tier_gate_outcome = 'declined';
-              touchState();
-              sendTelemetry();
-              return { status: 'declined' };
-            }
-            return { status: 'pending' };
-          } catch (e) {
-            // Tool failure, not a processing delay — spec §4 treats this as
-            // an immediate decline, not a retry.
-            document.getElementById('upgrade-link-banner').style.display = 'none';
-            convoState.tier_gate_outcome = 'declined';
-            touchState();
-            sendTelemetry();
-            return { status: 'error' };
-          }
-        },
+        // paid-switch-v1: the Session is the only thing on sale. The agent still
+        // has these two tools, so they answer "not available".
+        present_upgrade_link: async () => ({ ok: false, error: 'upgrade_unavailable' }),
+        check_upgrade_status: async () => ({ status: 'error' }),
 
         record_track_switch: async ({ from_track, to_track }) => {
           convoState.track_switch_log.push({ from: from_track, to: to_track, timestamp: Date.now() });
@@ -3930,7 +3925,12 @@ function reachedSummaryStage() {
 function triggerPostSession() {
   if (summaryFlowStarted) return;
   summaryFlowStarted = true;
-  if (reachedSummaryStage()) showScreen('post-survey');
+  if (reachedSummaryStage()) {
+    document.getElementById('post-survey-sub').textContent = surveySkipped
+      ? 'Three quick questions, then your summary.'
+      : "Same questions as before the conversation, now that you've reached the summary. This is how we measure whether it helped.";
+    showScreen('post-survey');
+  }
   else openStoppedSurvey();
 }
 
@@ -3975,8 +3975,6 @@ function resetUI() {
   transcriptLog  = [];
   convoState     = null;
   staleLogged    = false;
-  upgradeCheckoutSessionId = null;
-  upgradeCheckAttempts     = 0;
   isMicMuted     = false;
   isSpeakerMuted = false;
   summaryReady   = false;
@@ -3992,8 +3990,14 @@ function resetUI() {
   postLeaning    = null;
   prePayExtra    = null;
   postPayExtra   = null;
+  preStage = null; preMatters = null; preHeard = null;
+  surveySkipped = false;
+  document.getElementById('pre-heard-other').value = '';
+  document.getElementById('pre-heard-other-wrap').hidden = true;
+  ['pre-stage-choices', 'pre-matters-choices', 'pre-heard-choices'].forEach(resetChoiceGroup);
+  document.getElementById('before-begin-ack').checked = false;
+  document.getElementById('before-begin-continue').disabled = true;
   pendingSummaryResult = null;
-  document.getElementById('upgrade-link-banner').style.display = 'none';
   resetChoiceGroup('pre-age-band-choices');
   resetChoiceGroup('pre-population-choices');
   resetChoiceGroup('pre-confidence-scale');
@@ -4037,7 +4041,8 @@ function resetUI() {
   if (resetCount) resetCount.textContent = '';
   document.getElementById('roadmap').innerHTML = ''; // rebuilt by renderRoadmap() once the next conversation starts
   applyPreSurveyMode();
-  showScreen('pre-survey');
+  // A paid code that already has answers isn't asked again.
+  showScreen(isPaidPurchase() && purchaseInfo.survey_done ? 'before-begin' : 'pre-survey');
 }
 
 // ── Save summary ──────────────────────────────────────────────────────────────
@@ -4109,15 +4114,24 @@ function setupChoiceGroup(containerId, onSelect) {
 function applyPreSurveyMode() {
   let sv = null;
   try { sv = localStorage.getItem(CIQ_SV_KEY); } catch (e) {}
-  skipPopulationQ = !!(purchaseInfo && purchaseInfo.free && sv);
+  const paid = isPaidPurchase(); // "Where are you right now?" covers it
+  skipPopulationQ = paid || !!(purchaseInfo && purchaseInfo.free && sv);
+  document.querySelectorAll('[data-paid-survey]').forEach(el => { el.hidden = !paid; });
   const q = document.getElementById('pre-population-q');
   if (q) q.style.display = skipPopulationQ ? 'none' : '';
   checkPreSurveyComplete();
 }
 function checkPreSurveyComplete() {
   document.getElementById('pre-survey-submit').disabled =
-    !(preConfidence && preLeaning && prePayExtra && ageBand && (populationFilter || skipPopulationQ));
+    !(preConfidence && preLeaning && prePayExtra && ageBand && (populationFilter || skipPopulationQ)
+      && (!isPaidPurchase() || (preStage && preMatters)));
 }
+setupChoiceGroup('pre-stage-choices', (v) => { preStage = v; checkPreSurveyComplete(); });
+setupChoiceGroup('pre-matters-choices', (v) => { preMatters = v; checkPreSurveyComplete(); });
+setupChoiceGroup('pre-heard-choices', (v) => {
+  preHeard = v;
+  document.getElementById('pre-heard-other-wrap').hidden = v !== 'other';
+});
 setupChoiceGroup('pre-age-band-choices', (v) => { ageBand = v; checkPreSurveyComplete(); });
 setupChoiceGroup('pre-population-choices', (v) => { populationFilter = v; checkPreSurveyComplete(); });
 setupChoiceGroup('pre-confidence-scale', (v) => { preConfidence = Number(v); checkPreSurveyComplete(); });
@@ -4136,21 +4150,57 @@ function checkPostSurveyComplete() {
   document.getElementById('post-survey-submit').disabled = !(postConfidence && postLeaning && postPayExtra);
 }
 
-document.getElementById('pre-survey-submit').addEventListener('click', () => {
-  // Session code is generated HERE, at the true start of the session —
-  // before the conversation, before email — so the pre-survey answers are
-  // written under the exact same code everything else in this session uses.
+// Session code is generated HERE, at the true start of the session —
+// before the conversation, before email — so the pre-survey answers are
+// written under the exact same code everything else in this session uses.
+function startSessionRecord() {
   sessionCode      = generateSessionCode();
   sessionStartedAt = Date.now();
-  sendTelemetry({ stage: 0 });
+  return sendTelemetry({ stage: 0, ...(surveySkipped ? { survey_skipped: true } : {}) });
+}
+// paid-switch-v1: sends the paid before-session answers, tied to the access
+// code. Never blocks the session. The returned link goes on the session
+// record with its next update.
+async function sendPaidSurvey() {
+  const info = purchaseInfo;
+  const other = document.getElementById('pre-heard-other').value.trim().slice(0, 200);
+  try {
+    const res = await fetch(PROXY_URL + '/survey/after-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-ClarityIQ-Key': CLIENT_KEY },
+      body: JSON.stringify({
+        access_code: info.access_code,
+        stage: preStage, matters: preMatters,
+        ...(preHeard ? { heard: preHeard } : {}),
+        ...(preHeard === 'other' && other ? { heard_other: other } : {}),
+        age_band: ageBand, pre_leaning: preLeaning, pay_extra_before: prePayExtra, confidence_before: preConfidence,
+        consent: true, src: CIQ_SRC,
+      }),
+    });
+    const data = res.ok ? await res.json() : {};
+    if (saveSurveyLink(data.survey_id) && data.stored) info.survey_done = true;
+  } catch (e) {
+    console.error('Survey send failed (non-blocking):', e);
+  }
+}
+document.getElementById('pre-survey-submit').addEventListener('click', () => {
+  if (isPaidPurchase()) sendPaidSurvey();
+  startSessionRecord();
   showScreen('before-begin');
 });
+document.querySelectorAll('.pre-skip').forEach(btn => btn.addEventListener('click', () => {
+  surveySkipped = true;
+  preStage = preMatters = preHeard = ageBand = preConfidence = preLeaning = prePayExtra = null;
+  startSessionRecord();
+  showScreen('before-begin');
+}));
 
 document.getElementById('before-begin-ack').addEventListener('change', (e) => {
   document.getElementById('before-begin-continue').disabled = !e.target.checked;
 });
 
 document.getElementById('before-begin-continue').addEventListener('click', async () => {
+  if (!sessionCode) await startSessionRecord(); // survey already on file for this code
   await logConsent();
   showScreen(null);
   document.getElementById('voice-panel').style.display = 'flex';
@@ -4373,7 +4423,9 @@ document.getElementById('mic-btn').addEventListener('click', () => {
 // should skip the gate and show a usable start-over screen (pre-survey). This
 // must run after the conversation state lets are initialized; see the note
 // above the gate-submit listener.
-if (sessionStorage.getItem('clarityiq_unlocked') === '1') {
+// paid-switch-v1: only with a code to check (saved, or on its way from checkout).
+if (sessionStorage.getItem('clarityiq_unlocked') === '1'
+    && (localStorage.getItem(ACCESS_CODE_STORAGE_KEY) || new URLSearchParams(window.location.search).has('checkout_session_id'))) {
   document.getElementById('gate').style.display = 'none';
   resetUI();
 } else {
