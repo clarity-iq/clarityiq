@@ -60,6 +60,10 @@ button{ font-family:inherit; }
 @media (max-width:759px){ #header .header-lockup{ height:32px; } }
 #header-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 #header-sub{ margin-left:auto; font-size:15px; color:var(--ink-3); }
+/* tm-copyright-notices-v1: small trademark mark beside the header logo */
+#header .logo-tm{ align-self:center; margin:-18px 0 0 -9px; font-size:11px; font-weight:600; line-height:1; color:var(--forest); opacity:.85; }
+@media (max-width:759px){ #header .logo-tm{ margin:-14px 0 0 -9px; font-size:10px; } }
+#app:has(#roadmap:not(:empty)) #header .logo-tm{ margin-top:-11px; font-size:9px; }
 @media (max-width:759px){ #header-sub{ display:none; } }
 
 /* ── Topic progress (phone: segmented bar + label row) ── */
@@ -379,6 +383,9 @@ body.summary-expanded #summary-body{ overflow:visible; max-height:none; flex:non
 .app-footer a:hover{ color:var(--forest); text-decoration:underline; }
 .app-footer .app-footer-note{ margin-left:auto; }
 @media (max-width:759px){ .app-footer .app-footer-note{ display:none; } }
+/* tm-copyright-notices-v1: copyright and trademark line in the footer */
+.app-footer{ height:auto; min-height:var(--foot); flex-wrap:wrap; row-gap:2px; padding-top:6px; padding-bottom:8px; }
+.app-footer .app-footer-copy{ flex-basis:100%; font-size:12.5px; line-height:1.4; opacity:.85; }
 
 /* ── Laptop and wider ── */
 @media (min-width:960px){
@@ -956,6 +963,7 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
 
   <div id="header" role="banner">
     <img class="header-lockup" src="brand/clarityiq-horizontal-40h@2x.png" alt="" width="186" height="40">
+    <sup class="logo-tm" aria-hidden="true">&trade;</sup>
     <span id="header-title">ClarityIQ</span>
     <span id="header-sub">Lens Education</span>
   </div>
@@ -1137,6 +1145,7 @@ body:has(#roadmap:not(:empty)):not(:has(#summary[style*="flex"])) .app-footer{ d
 <div class="app-footer" role="contentinfo">
   <a href="https://clarityiq.ai/terms.html" target="_blank" rel="noopener">Terms of Service</a><a href="https://clarityiq.ai/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
   <span class="app-footer-note">Education only, not a substitute for your eye surgeon&rsquo;s advice.</span>
+  <span class="app-footer-copy">&copy; 2026 DLP Ventures, LLC. ClarityIQ&trade; is a trademark of DLP Ventures, LLC. All rights reserved.</span>
 </div>
 
 <script type="module">
